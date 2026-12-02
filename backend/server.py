@@ -87,12 +87,23 @@ def _cookie_secure_enabled() -> bool:
     return os.environ.get("COOKIE_SECURE", "0").strip().lower() in {"1", "true", "yes"}
 
 
+def _cookie_samesite() -> str:
+    val = os.environ.get("COOKIE_SAMESITE", "lax").strip().lower()
+    if val not in {"lax", "strict", "none"}:
+        return "lax"
+    if val == "none" and not _cookie_secure_enabled():
+        return "lax"
+    return val
+
+
 @app.on_event("startup")
 def _startup_checks() -> None:
     if os.environ.get("DEV_PRINT_OTP", "0").strip() == "1":
         print("[STARTUP WARNING] DEV_PRINT_OTP=1 is enabled — OTP codes will print to server logs.", flush=True)
     if os.environ.get("PUBLIC_TUNNEL", "0").strip() == "1" and not _cookie_secure_enabled():
         print("[STARTUP WARNING] COOKIE_SECURE=0 while PUBLIC_TUNNEL is active — set COOKIE_SECURE=1 for HTTPS tunnel cookies.", flush=True)
+    if os.environ.get("COOKIE_SAMESITE", "lax").strip().lower() == "none" and not _cookie_secure_enabled():
+        print("[STARTUP WARNING] COOKIE_SAMESITE=none requires COOKIE_SECURE=1 — falling back to SameSite=lax.", flush=True)
     if _allowed_origin_raw == "*":
         print("[STARTUP WARNING] ALLOWED_ORIGIN=* allows any origin without credentials.", flush=True)
     if not auth_db.is_encryption_configured():
@@ -171,7 +182,7 @@ def _set_session_cookie(response: JSONResponse, token: str, max_age: int, rememb
         "key": auth_db.COOKIE_NAME,
         "value": token,
         "httponly": True,
-        "samesite": "lax",
+        "samesite": _cookie_samesite(),
         "secure": _cookie_secure_enabled(),
         "path": "/",
     }
@@ -255,7 +266,7 @@ def auth_logout(request: Request):
     token = request.cookies.get(auth_db.COOKIE_NAME)
     auth_db.delete_session(token)
     response = JSONResponse(status_code=200, content={"ok": True})
-    response.delete_cookie(auth_db.COOKIE_NAME, path="/", secure=_cookie_secure_enabled(), samesite="lax")
+    response.delete_cookie(auth_db.COOKIE_NAME, path="/", secure=_cookie_secure_enabled(), samesite=_cookie_samesite())
     return response
 
 

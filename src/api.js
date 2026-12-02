@@ -4,6 +4,13 @@ export function getApiBase() {
   return API_BASE;
 }
 
+export function resolveMediaUrl(url) {
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  if (!API_BASE) return url;
+  return url.startsWith('/') ? `${API_BASE}${url}` : `${API_BASE}/${url}`;
+}
+
 async function request(path, options = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',

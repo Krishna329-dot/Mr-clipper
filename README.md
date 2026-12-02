@@ -41,6 +41,16 @@ Host Mr Clipper directly from your Windows laptop with one command (no VPS requi
 - The website goes offline whenever your laptop sleeps, shuts down, or stops the server.
 - This setup is intended for demo and testing (`rzp_test_` Razorpay keys only). A fixed custom domain, Razorpay payment webhooks, and a small VPS are the upgrade path for 24/7 production hosting.
 
+## Deploy frontend on Vercel
+
+- **Framework Preset:** `Vite`
+- **Build Command:** `npm run build:web`
+- **Output Directory:** `dist`
+- `vercel.json` is included so `/login`, `/dashboard`, and `/plans` work on page reload.
+- **Environment Variables on Vercel:**
+  - **Demo UI preview only (no backend required):** set `VITE_DEMO=true` (OTP code in demo mode is `123456`).
+  - **Live backend connection:** leave `VITE_DEMO` unset and set `VITE_API_URL=https://<your-backend-url>` (VPS or Cloudflare Tunnel). On your backend `.env`, set `ALLOWED_ORIGIN=https://<your-vercel-domain>`, `COOKIE_SECURE=1`, and `COOKIE_SAMESITE=none`.
+
 ### Rights and attribution
 
 Use only footage you own or have explicit permission to record, clip, and share. Independent fan project — not affiliated with Rockstar Games, Take-Two Interactive, YouTube, Instagram, Meta, or Zernio.

@@ -11,6 +11,7 @@ import {
   getKeysStatus,
   getStats,
   getStreams,
+  resolveMediaUrl,
   saveUserKeys,
   scheduleClip,
   startClipJob,
@@ -659,7 +660,7 @@ export default function Dashboard({
               onClick={() => onSelectView('profile')}
             >
               {user?.avatar_url ? (
-                <img src={user.avatar_url} alt="" className="user-avatar-img" />
+                <img src={resolveMediaUrl(user.avatar_url)} alt="" className="user-avatar-img" />
               ) : (
                 <span className="user-avatar">
                   {(user?.name || 'MC').slice(0, 2).toUpperCase()}
@@ -1024,7 +1025,7 @@ export default function Dashboard({
                       {selectedClip.video_url && (
                         <video
                           key={selectedClip.video_url}
-                          src={selectedClip.video_url}
+                          src={resolveMediaUrl(selectedClip.video_url)}
                           controls
                           preload="metadata"
                           style={{
@@ -1313,7 +1314,7 @@ export default function Dashboard({
                         <div className="profile-avatar-ring">
                           {user.avatar_url ? (
                             <img
-                              src={user.avatar_url}
+                              src={resolveMediaUrl(user.avatar_url)}
                               alt={`${user.name} profile`}
                               className="profile-avatar-img"
                             />

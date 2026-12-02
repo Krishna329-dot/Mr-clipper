@@ -2,8 +2,13 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 
-where cloudflared >nul 2>nul
-if errorlevel 1 (
+set "CF_EXE="
+for /f "delims=" %%F in ('where cloudflared 2^>nul') do if not defined CF_EXE set "CF_EXE=%%F"
+if not defined CF_EXE if exist "%LOCALAPPDATA%\cloudflared\cloudflared.exe" set "CF_EXE=%LOCALAPPDATA%\cloudflared\cloudflared.exe"
+if not defined CF_EXE if exist "%ProgramFiles(x86)%\cloudflared\cloudflared.exe" set "CF_EXE=%ProgramFiles(x86)%\cloudflared\cloudflared.exe"
+if not defined CF_EXE if exist "%ProgramFiles%\cloudflared\cloudflared.exe" set "CF_EXE=%ProgramFiles%\cloudflared\cloudflared.exe"
+
+if not defined CF_EXE (
   echo.
   echo [Mr Clipper] ERROR: cloudflared is not installed or not in PATH.
   echo Install it with: winget install Cloudflare.cloudflared
@@ -29,4 +34,4 @@ if not "%ENV_COOKIE_SECURE%"=="1" (
 
 set "PUBLIC_TUNNEL=1"
 echo [Mr Clipper] Starting Cloudflare Quick Tunnel to http://127.0.0.1:8000 ...
-cloudflared tunnel --url http://127.0.0.1:8000
+"%CF_EXE%" tunnel --url http://127.0.0.1:8000

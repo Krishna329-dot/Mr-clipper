@@ -65,7 +65,9 @@ export async function stopClipJob(jobId) {
 }
 
 export function subscribeJobEvents(jobId, onEvent, onError) {
-  const es = new EventSource(`${API_BASE}/jobs/${encodeURIComponent(jobId)}/events`);
+  const es = new EventSource(`${API_BASE}/jobs/${encodeURIComponent(jobId)}/events`, {
+    withCredentials: true,
+  });
   es.onmessage = (event) => {
     try {
       const parsed = JSON.parse(event.data);

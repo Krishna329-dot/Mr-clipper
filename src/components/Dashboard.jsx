@@ -293,6 +293,27 @@ export default function Dashboard({
     loadStreams(query, limit);
   };
 
+  const attachToJob = (jobId, initialMessage) => {
+    setActiveJobId(jobId);
+    setJobStatus('running');
+    setJobEvents([{ status: 'started', message: initialMessage || `Job ${jobId} started.` }]);
+    if (unsubEventsRef.current) unsubEventsRef.current();
+    unsubEventsRef.current = subscribeJobEvents(
+      jobId,
+      (ev) => {
+        setJobStatus(ev.status || 'running');
+        setJobEvents((prev) => [...prev, ev]);
+        if ((ev.clips && ev.clips.length) || ev.status === 'completed') {
+          loadClips();
+          loadStats();
+        }
+      },
+      () => {
+        setJobError('Event stream closed.');
+      }
+    );
+  };
+
   const handleStartJob = async () => {
     if (!gameplayConfirmed || !rightsConfirmed || !targetUrl.trim()) return;
     setJobError('');
@@ -310,28 +331,17 @@ export default function Dashboard({
         gameplay_confirmed: gameplayConfirmed,
         rights_confirmed: rightsConfirmed,
       });
-      const jobId = res.job_id;
-      setActiveJobId(jobId);
-      setJobStatus('running');
-      setJobEvents([{ status: 'started', message: `Job ${jobId} started.` }]);
-      if (unsubEventsRef.current) unsubEventsRef.current();
-      unsubEventsRef.current = subscribeJobEvents(
-        jobId,
-        (ev) => {
-          setJobStatus(ev.status || 'running');
-          setJobEvents((prev) => [...prev, ev]);
-          if ((ev.clips && ev.clips.length) || ev.status === 'completed') {
-            loadClips();
-            loadStats();
-          }
-        },
-        () => {
-          setJobError('Event stream closed.');
-        }
-      );
+      attachToJob(res.job_id);
     } catch (err) {
-      setJobStatus('error');
-      setJobError(err.message || 'Could not start clip job');
+      const msg = err.message || 'Could not start clip job';
+      const busyMatch = msg.match(/job\s+(job-[a-zA-Z0-9_-]+)/i);
+      if (busyMatch) {
+        attachToJob(busyMatch[1], `Attached to running job ${busyMatch[1]}.`);
+        setJobError(msg);
+      } else {
+        setJobStatus('error');
+        setJobError(msg);
+      }
     }
   };
 
@@ -888,13 +898,14 @@ export default function Dashboard({
                     >
                       Start clipping
                     </button>
-                    {jobStatus === 'running' && (
+                    {(jobStatus === 'running' || jobStatus === 'stopping') && activeJobId && (
                       <button
                         type="button"
                         className="btn-danger btn-small"
+                        disabled={jobStatus === 'stopping'}
                         onClick={handleStopJob}
                       >
-                        Stop job
+                        {jobStatus === 'stopping' ? 'Stopping...' : 'Stop job'}
                       </button>
                     )}
                   </div>
